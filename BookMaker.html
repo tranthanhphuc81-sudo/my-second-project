@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Công Cụ Tạo Sách Ebook - Gemini</title>
+    <style>
+        /* Giao diện của Tool nhập liệu */
+        body { font-family: sans-serif; background: #f0f2f5; margin: 0; padding: 20px; color: #333; }
+        .builder-container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #1a73e8; }
+        .guide { background: #e8f0fe; padding: 15px; border-radius: 5px; margin-bottom: 20px; border-left: 5px solid #1a73e8; }
+        
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; }
+        input[type="text"], textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 16px; box-sizing: border-box; }
+        textarea { height: 200px; resize: vertical; font-family: 'Courier New', monospace; }
+        
+        .chapter-item { background: #fafafa; border: 1px solid #ddd; padding: 20px; margin-bottom: 20px; border-radius: 8px; position: relative; }
+        .chapter-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .chapter-count { font-weight: bold; color: #1a73e8; text-transform: uppercase; }
+        
+        .btn { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; font-weight: bold; transition: 0.2s; }
+        .btn-add { background: #34a853; color: white; display: block; width: 100%; margin: 20px 0; }
+        .btn-add:hover { background: #2e8b46; }
+        .btn-insert { background: #ff9800; color: white; font-size: 12px; padding: 5px 10px; margin-left: 10px; }
+        .btn-insert:hover { background: #f57c00; }
+        .btn-delete { background: #ea4335; color: white; font-size: 12px; padding: 5px 10px; }
+        .btn-part { background: #9c27b0; color: white; font-size: 12px; padding: 5px 10px; margin-left: 10px; }
+        .btn-part:hover { background: #7b1fa2; }
+        
+        .part-item { background: #f3e5f5; border: 2px solid #9c27b0; padding: 20px; margin: 30px 0; border-radius: 12px; position: relative; }
+        .part-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .part-title { font-weight: bold; color: #9c27b0; font-size: 18px; text-transform: uppercase; }
+        .part-chapters { margin-left: 20px; }
+        .btn-download { background: #1a73e8; color: white; font-size: 20px; padding: 15px 30px; width: 100%; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+        .btn-download:hover { background: #1558b0; transform: translateY(-2px); }
+        .btn-upload { background: #ff9800; color: white; font-size: 16px; padding: 12px 25px; width: 100%; margin-bottom: 20px; }
+        .btn-upload:hover { background: #f57c00; }
+
+        /* Sorting Controls */
+        .sorting-section {
+            background: linear-gradient(135deg, #e8f5e8 0%, #f0fff0 100%);
+            padding: 20px;
+            margin: 20px 0;
+            border: 2px solid #4CAF50;
+            border-radius: 12px;
+            text-align: center;
+        }
+        .sorting-section h3 {
+            color: #2e7d32;
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+        .sort-btn {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            margin: 5px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        .sort-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(76, 175, 80, 0.4);
+        }
+        
+        /* Drag and Drop Styles */
+        .chapter-item {
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        .chapter-item:hover {
+            transform: translateX(3px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .dragging {
+            opacity: 0.6;
+            transform: rotate(1deg) scale(0.98);
+        }
+        .drag-over {
+            border-top: 3px solid #FF9800 !important;
+            background: rgba(255, 152, 0, 0.1) !important;
+        }
+        
+        /* Move Controls */
+        .chapter-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .drag-handle {
+            cursor: grab;
+            color: #666;
+            font-size: 18px;
+            padding: 5px;
+            user-select: none;
+            transition: color 0.3s;
+        }
+        .drag-handle:hover {
+            color: #333;
+        }
+        .drag-handle:active {
+            cursor: grabbing;
+        }
+        .move-buttons {
+            display: flex;
+            gap: 3px;
+        }
+        .move-btn {
+            background: #FF9800;
+            color: white;
+            border: none;
+            padding: 6px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .move-btn:hover {
+            background: #F57C00;
+            transform: scale(1.1);
+        }
+        .move-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .image-preview { margin-top: 10px; max-width: 100px; display: none; }
+        .upload-section { background: #fff3e0; padding: 20px; border-radius: 8px; margin-bottom: 20px; border: 2px dashed #ff9800; }
+        .file-input { margin-bottom: 15px; }
+        .file-input input[type="file"] { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; }
+        
+        /* Floating Navigation Bar */
+        .builder-nav{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;flex-direction:row;gap:8px;z-index:999;opacity:1;visibility:visible;transition:all .3s ease;background:rgba(26,115,232,.08);padding:10px 15px;border-radius:50px;backdrop-filter:blur(10px);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+        .builder-nav button{display:flex;align-items:center;justify-content:center;width:48px;height:48px;background:rgba(26,115,232,.25);color:#1a73e8;border:none;border-radius:50%;font-size:1.1rem;font-weight:600;transition:all .3s ease;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer;backdrop-filter:blur(10px)}
+        .builder-nav button:hover{background:rgba(26,115,232,.5);color:#fff;transform:scale(1.1);box-shadow:0 4px 12px rgba(0,0,0,.15)}
+        .builder-nav .nav-label{position:absolute;bottom:60px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.85);color:#fff;padding:6px 12px;border-radius:5px;font-size:0.85rem;white-space:nowrap;opacity:0;visibility:hidden;transition:all .3s ease;pointer-events:none}
+        .builder-nav button:hover .nav-label{opacity:1;visibility:visible;bottom:65px}
+        
+        /* Settings Panel */
+        .settings-panel{position:fixed;right:-100%;top:0;width:380px;max-width:95vw;height:100vh;background:#fff;box-shadow:-4px 0 20px rgba(0,0,0,.3);z-index:1002;transition:right .3s ease;overflow-y:auto;padding:25px}
+        .settings-panel.open{right:0}
+        .settings-panel h2{color:#1a73e8;margin-bottom:20px;font-size:1.8rem;display:flex;align-items:center;gap:10px}
+        .settings-panel .close-btn{position:absolute;top:20px;right:20px;background:#ea4335;color:#fff;border:none;width:35px;height:35px;border-radius:50%;cursor:pointer;font-size:20px;transition:all .3s}
+        .settings-panel .close-btn:hover{background:#c5221f;transform:rotate(90deg)}
+        .setting-group{margin-bottom:25px;padding:15px;background:#f8f9fa;border-radius:8px}
+        .setting-group h3{color:#333;font-size:1.1rem;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+        .setting-group label{display:block;font-weight:600;margin-bottom:8px;color:#555;font-size:0.95rem}
+        .setting-group input[type="color"]{width:100%;height:45px;border:2px solid #ddd;border-radius:5px;cursor:pointer;transition:all .3s}
+        .setting-group input[type="color"]:hover{border-color:#1a73e8}
+        .setting-group input[type="number"]{width:100%;padding:10px;border:2px solid #ddd;border-radius:5px;font-size:1rem;transition:all .3s}
+        .setting-group input[type="number"]:focus{border-color:#1a73e8;outline:none}
+        .theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+        .theme-card{padding:15px;border-radius:8px;cursor:pointer;transition:all .3s;border:2px solid transparent;text-align:center;position:relative}
+        .theme-card:hover{transform:translateY(-3px);box-shadow:0 4px 12px rgba(0,0,0,.15)}
+        .theme-card.active{border-color:#1a73e8;box-shadow:0 0 0 3px rgba(26,115,232,.2)}
+        .theme-card .theme-name{font-weight:bold;margin-top:8px;font-size:0.9rem}
+        .theme-preview{width:100%;height:60px;border-radius:5px;margin-bottom:5px;display:flex;align-items:center;justify-content:center;font-size:0.85rem;font-weight:600}
+        .reset-btn{background:#ff9800;color:#fff;border:none;padding:12px 20px;border-radius:5px;cursor:pointer;font-weight:bold;width:100%;margin-top:10px;transition:all .3s}
+        .reset-btn:hover{background:#f57c00;transform:translateY(-2px)}
+        
+        @media (max-width:768px){
+            .builder-nav{bottom:10px;padding:8px 12px;gap:6px}
+            .builder-nav button{width:42px;height:42px;font-size:1rem}
+            .builder-nav .nav-label{font-size:0.75rem;padding:4px 8px}
+            .settings-panel{width:85vw;max-width:85vw;padding:20px 15px}
+            .theme-grid{grid-template-columns:1fr}
+        }
+        
+        @media (max-width:480px){
+            .settings-panel{width:90vw;max-width:90vw;padding:15px 10px}
+            .settings-panel h2{font-size:1.5rem}
+        }
+        
+        /* Watermark Styles */
+        .watermark-text{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-45deg);font-size:5rem;color:rgba(0,0,0,.1);pointer-events:none;z-index:1;user-select:none;white-space:nowrap;font-weight:bold}
+        .watermark-pattern{position:fixed;top:0;left:0;width:100%;height:100%;background-repeat:repeat;background-size:200px 200px;opacity:0.15;pointer-events:none;z-index:1;user-select:none}
+        .watermark-image{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);max-width:40%;max-height:40%;opacity:0.2;pointer-events:none;z-index:1;user-select:none}
+        .watermark-samples{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+        .watermark-sample{width:100%;height:60px;border:2px solid #ddd;border-radius:5px;cursor:pointer;background-size:cover;background-position:center;background-color:#f5f5f5;transition:all .3s}
+        .watermark-sample:hover{border-color:#1a73e8;transform:scale(1.05);box-shadow:0 2px 8px rgba(26,115,232,.3)}
+        .watermark-sample.active{border-color:#1a73e8;box-shadow:0 0 0 3px rgba(26,115,232,.2)}
+        .font-select{width:100%;padding:8px;border:2px solid #ddd;border-radius:5px;font-size:1rem;margin-top:8px}
+    </style>
+</head>
+<body>
+
+<div class="builder-container">
+    <h1>📚 CÔNG CỤ ĐÓNG GÓI TIỂU THUYẾT</h1>
+    
+    <div class="guide">
+        <strong>Hướng dẫn:</strong> 
+        1. Điền thông tin sách. <br>
+        2. Copy nội dung từng chương vào các ô bên dưới. (Hỗ trợ xuống dòng tự động).<br>
+        3. Bấm "Thêm chương" để viết tiếp, "Chèn chương" để thêm ở giữa.<br>
+        4. Bấm "Tạo phần" để gom các chương thành phần (VD: Phần I, Phần II...).<br>
+        5. Bấm "Tải Sách Về" để nhận file HTML hoàn chỉnh đẹp đẽ.<br>
+        <strong style="color: #ea4335;">6. Bấm "Tải file đã xuất lên" để chỉnh sửa lại sách cũ.</strong><br>
+        <strong style="color: #2e7d32;">7. Sử dụng công cụ sắp xếp để tổ chức chương linh hoạt.</strong>
+    </div>
+    
+    <div class="sorting-section">
+        <h3>🔄 SẮP XẾP CHƯƠNG LINH HOẠT</h3>
+        <button class="sort-btn" onclick="sortChapters('title')" title="Sắp xếp theo tên từ A-Z">📝 Tên A-Z</button>
+        <button class="sort-btn" onclick="sortChapters('title-desc')" title="Sắp xếp theo tên từ Z-A">📝 Tên Z-A</button>
+        <button class="sort-btn" onclick="sortChapters('length')" title="Sắp xếp theo độ dài nội dung">📏 Theo độ dài</button>
+        <button class="sort-btn" onclick="sortChapters('random')" title="Trộn ngẫu nhiên">🎲 Ngẫu nhiên</button>
+        <button class="sort-btn" onclick="enableDragDrop()" title="Bật chế độ kéo thả">🖱️ Kéo thả</button>
+        <button class="sort-btn" onclick="resetOrder()" title="Khôi phục thứ tự ban đầu">↩️ Khôi phục</button>
+    </div>
+
+    <div class="input-group">
+        <label>Tên Tiểu Thuyết:</label>
+        <input type="text" id="bookTitle" value="Gió Cuốn Cờ Đào" placeholder="Ví dụ: Gió Cuốn Cờ Đào">
+    </div>
+    <div class="input-group">
+        <label>Tác giả:</label>
+        <input type="text" id="bookAuthor" value="Tôi & Gemini" placeholder="Tên của bạn">
+    </div>
+    <div class="input-group">
+        <label>Lời đề tựa (Subtitle):</label>
+        <input type="text" id="bookSubtitle" value="Hồi ký của kẻ đánh cắp thiên cơ" placeholder="Ví dụ: Hồi ký xuyên không">
+    </div>
+
+    <hr>
+
+    <div id="chaptersContainer">
+        <div class="chapter-item">
+            <div class="chapter-header">
+                <div class="chapter-controls">
+                    <span class="drag-handle" title="Kéo để di chuyển">⋮⋮</span>
+                    <span class="chapter-count">Chương 1</span>
+                    <div class="move-buttons">
+                        <button class="move-btn" onclick="moveChapter(this, 'up')" title="Lên trên">↑</button>
+                        <button class="move-btn" onclick="moveChapter(this, 'down')" title="Xuống dưới">↓</button>
+                        <button class="move-btn" onclick="moveChapter(this, 'top')" title="Lên đầu">⤴</button>
+                        <button class="move-btn" onclick="moveChapter(this, 'bottom')" title="Xuống cuối">⤵</button>
+                    </div>
+                </div>
+                <div>
+                    <button class="btn btn-part" onclick="createPartBefore(this)">Tạo phần</button>
+                    <button class="btn btn-insert" onclick="insertChapterAfter(this)">Chèn chương</button>
+                </div>
+            </div>
+            <div class="input-group">
+                <label>Tiêu đề chương:</label>
+                <input type="text" class="ch-title" placeholder="Ví dụ: Tấm bản đồ vệ tinh">
+            </div>
+            <div class="input-group">
+                <label>Link ảnh minh họa (Nếu có):</label>
+                <input type="text" class="ch-img" placeholder="https://link-anh-cua-ban.com/hinh.jpg">
+            </div>
+            <div class="input-group">
+                <label>Nội dung (Copy Paste vào đây):</label>
+                <textarea class="ch-content" placeholder="Paste nội dung chương vào đây..."></textarea>
+            </div>
+        </div>
+    </div>
+
+    <button class="btn btn-add" onclick="addChapterBox()">+ THÊM CHƯƠNG MỚI</button>
+    
+    <hr>
+    
+    <div class="upload-section">
+        <h3 style="margin-bottom: 15px; color: #ff9800;">📂 TẢI FILE SÁCH CŨ LÊN ĐỂ CHỈNH SỬA</h3>
+        <div class="file-input">
+            <label>Chọn file HTML sách đã xuất trước đó:</label>
+            <input type="file" id="bookFileInput" accept=".html" onchange="loadBookFromFile(this)">
+        </div>
+        <button class="btn btn-upload" onclick="document.getElementById('bookFileInput').click()">📤 CHỌN FILE SÁCH</button>
+    </div>
+    
+    <button class="btn btn-download" onclick="generateBook()">📥 TẢI SÁCH VỀ MÁY</button>
+</div>
+
+<script>
+    function addChapterBox() {
+        const container = document.getElementById('chaptersContainer');
+        const count = container.children.length + 1;
+        
+        const div = document.createElement('div');
+        div.className = 'chapter-item';
+        div.innerHTML = `
+            <div class="chapter-header">
+                <div class="chapter-controls">
+                    <span class="drag-handle" title="Kéo để di chuyển">⋮⋮</span>
+                    <span class="chapter-count">Chương ${count}</span>
+                    <div class="move-buttons">
+                        <button class="move-btn" onclick="moveChapter(this, 'up')" title="Lên trên">↑</button>
+                        <button class="move-btn" onclick="moveChapter(this, 'down')" title="Xuống dưới">↓</button>
+                        <button class="move-btn" onclick="moveChapter(this, 'top')" title="Lên đầu">⤴</button>
+                        <button class="move-btn" onclick="moveChapter(this, 'bottom')" title="Xuống cuối">⤵</button>
+                    </div>
+                </div>
+                <div>
+                    <button class="btn btn-part" onclick="createPartBefore(this)">Tạo phần</button>
+                    <button class="btn btn-insert" onclick="insertChapterAfter(this)">Chèn chương</button>
+                    <button class="btn btn-delete" onclick="deleteChapter(this)">Xóa</button>
+                </div>
+            </div>
+            <div class="input-group">
+                <label>Tiêu đề chương:</label>
+                <input type="text" class="ch-title" placeholder="Tiêu đề chương...">
+            </div>
+            <div class="input-group">
+                <label>Link ảnh minh họa (Nếu có):</label>
+                <input type="text" class="ch-img" placeholder="Link ảnh (Google, Wikimedia...)">
+            </div>
+            <div class="input-group">
+                <label>Nội dung:</label>
+                <textarea class="ch-content" placeholder="Paste nội dung vào đây..."></textarea>
+            </div>
+        `;
+        container.appendChild(div);
+        updateChapterNumbers();
+    }
+
+    function insertChapterAfter(button) {
+        const currentChapter = button.closest('.chapter-item');
+        const container = document.getElementById('chaptersContainer');
+        
+        // Create new chapter
+        const newDiv = document.createElement('div');
+        newDiv.className = 'chapter-item';
+        newDiv.innerHTML = `
+            <div class="chapter-header">
+                <div class="chapter-controls">
+                    <span class="drag-handle" title="Kéo để di chuyển">⋮⋮</span>
+                    <span class="chapter-count">Chương X</span>
+                    <div class="move-buttons">
+                        <button class="move-btn" onclick="moveChapter(this, 'up')" title="Lên trên">↑</button>
+                        <button class="move-btn" onclick="moveChapter(this, 'down')" title="Xuống dưới">↓</button>
+                        <button class="move-btn" onclick="moveChapter(this, 'top')" title="Lên đầu">⤴</button>
+                        <button class="move-btn" onclick="moveChapter(this, 'bottom')" title="Xuống cuối">⤵</button>
+                    </div>
+                </div>
+                <div>
+                    <button class="btn btn-part" onclick="createPartBefore(this)">Tạo phần</button>
+                    <button class="btn btn-insert" onclick="insertChapterAfter(this)">Chèn chương</button>
+                    <button class="btn btn-delete" onclick="deleteChapter(this)">Xóa</button>
+                </div>
+            </div>
+            <div class="input-group">
+                <label>Tiêu đề chương:</label>
+                <input type="text" class="ch-title" placeholder="Tiêu đề chương...">
+            </div>
+            <div class="input-group">
+                <label>Link ảnh minh họa (Nếu có):</label>
+                <input type="text" class="ch-img" placeholder="Link ảnh (Google, Wikimedia...)">
+            </div>
+            <div class="input-group">
+                <label>Nội dung:</label>
+                <textarea class="ch-content" placeholder="Paste nội dung vào đây..."></textarea>
+            </div>
+        `;
+        
+        // Insert after current chapter
+        currentChapter.parentNode.insertBefore(newDiv, currentChapter.nextSibling);
+        
+        // Update chapter numbers
+        updateChapterNumbers();
+        
+        // Scroll to new chapter
+        newDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function deleteChapter(button) {
+        const chapter = button.closest('.chapter-item');
+        const container = document.getElementById('chaptersContainer');
+        
+        // Don't allow deleting if only one chapter remains
+        if (container.children.length <= 1) {
+            alert('Không thể xóa! Phải có ít nhất 1 chương.');
+            return;
+        }
+        
+        if (confirm('Bạn có chắc muốn xóa chương này?')) {
+            chapter.remove();
+            updateChapterNumbers();
+        }
+    }
+
+    function createPartBefore(button) {
+        const currentChapter = button.closest('.chapter-item');
+        const container = document.getElementById('chaptersContainer');
+        
+        const partTitle = prompt('Nhập tên phần (VD: Phần I: Khởi đầu):');
+        if (!partTitle) return;
+        
+        // Create part header
+        const partDiv = document.createElement('div');
+        partDiv.className = 'part-item';
+        partDiv.innerHTML = `
+            <div class="part-header">
+                <div class="part-title">${partTitle}</div>
+                <button class="btn btn-delete" onclick="deletePart(this)">Xóa phần</button>
+            </div>
+            <div class="part-chapters"></div>
+        `;
+        
+        // Insert part before current chapter
+        container.insertBefore(partDiv, currentChapter);
+        
+        // Move current chapter and following chapters into the part
+        const partChapters = partDiv.querySelector('.part-chapters');
+        const chapters = Array.from(container.querySelectorAll('.chapter-item'));
+        const currentIndex = chapters.indexOf(currentChapter);
+        
+        // Ask user how many chapters to include in this part
+        const nextChapters = chapters.slice(currentIndex);
+        const maxChapters = nextChapters.length;
+        let numChapters = parseInt(prompt(`Có ${maxChapters} chương từ vị trí này. Bao nhiêu chương thuộc phần "${partTitle}"?`, maxChapters));
+        
+        if (isNaN(numChapters) || numChapters < 1) numChapters = 1;
+        if (numChapters > maxChapters) numChapters = maxChapters;
+        
+        // Move chapters to part
+        for (let i = 0; i < numChapters; i++) {
+            if (nextChapters[i]) {
+                partChapters.appendChild(nextChapters[i]);
+            }
+        }
+        
+        updateChapterNumbers();
+    }
+
+    function deletePart(button) {
+        if (confirm('Bạn có chắc muốn xóa phần này? (Các chương sẽ được giữ lại)')) {
+            const partDiv = button.closest('.part-item');
+            const container = document.getElementById('chaptersContainer');
+            const partChapters = partDiv.querySelector('.part-chapters');
+            
+            // Move chapters back to main container
+            while (partChapters.firstChild) {
+                container.insertBefore(partChapters.firstChild, partDiv);
+            }
+            
+            // Remove part
+            partDiv.remove();
+            updateChapterNumbers();
+        }
+    }
+
+    function updateChapterNumbers() {
+        let chapterCounter = 1;
+        
+        // Update chapters in main container and parts
+        const container = document.getElementById('chaptersContainer');
+        const allItems = container.children;
+        
+        for (let item of allItems) {
+            if (item.classList.contains('chapter-item')) {
+                // Chapter in main container
+                updateSingleChapter(item, chapterCounter++);
+            } else if (item.classList.contains('part-item')) {
+                // Chapters in part
+                const partChapters = item.querySelectorAll('.chapter-item');
+                partChapters.forEach(chapter => {
+                    updateSingleChapter(chapter, chapterCounter++);
+                });
+            }
+        }
+    }
+
+    function updateSingleChapter(chapter, chapterNum) {
+        const chapterCount = chapter.querySelector('.chapter-count');
+        chapterCount.textContent = `Chương ${chapterNum}`;
+        
+        // Update delete button visibility for first chapter
+        const deleteBtn = chapter.querySelector('.btn-delete');
+        if (chapterNum === 1) {
+            if (deleteBtn) deleteBtn.style.display = 'none';
+        } else {
+            if (deleteBtn) deleteBtn.style.display = 'inline-block';
+        }
+        
+        // Update move buttons
+        updateMoveButtons();
+    }
+
+    // Sorting Functions
+    function sortChapters(type) {
+        const container = document.getElementById('chaptersContainer');
+        const chapters = Array.from(container.querySelectorAll('.chapter-item'));
+        
+        if (chapters.length === 0) {
+            alert('Chưa có chương nào để sắp xếp!');
+            return;
+        }
+        
+        // Store original order for reset
+        if (!window.originalOrder) {
+            window.originalOrder = Array.from(container.children).map(ch => ch.cloneNode(true));
+        }
+        
+        let sortedChapters;
+        
+        switch(type) {
+            case 'title':
+                sortedChapters = chapters.sort((a, b) => {
+                    const titleA = (a.querySelector('.ch-title')?.value || '').toLowerCase();
+                    const titleB = (b.querySelector('.ch-title')?.value || '').toLowerCase();
+                    return titleA.localeCompare(titleB, 'vi');
+                });
+                break;
+                
+            case 'title-desc':
+                sortedChapters = chapters.sort((a, b) => {
+                    const titleA = (a.querySelector('.ch-title')?.value || '').toLowerCase();
+                    const titleB = (b.querySelector('.ch-title')?.value || '').toLowerCase();
+                    return titleB.localeCompare(titleA, 'vi');
+                });
+                break;
+                
+            case 'length':
+                sortedChapters = chapters.sort((a, b) => {
+                    const lengthA = (a.querySelector('.ch-content')?.value || '').length;
+                    const lengthB = (b.querySelector('.ch-content')?.value || '').length;
+                    return lengthB - lengthA; // Từ dài đến ngắn
+                });
+                break;
+                
+            case 'random':
+                sortedChapters = chapters.sort(() => Math.random() - 0.5);
+                break;
+                
+            default:
+                return;
+        }
+        
+        // Clear container and re-append in new order
+        const nonChapterItems = Array.from(container.children).filter(item => !item.classList.contains('chapter-item'));
+        container.innerHTML = '';
+        
+        // Add non-chapter items first, then sorted chapters
+        nonChapterItems.forEach(item => container.appendChild(item));
+        sortedChapters.forEach(chapter => container.appendChild(chapter));
+        
+        updateChapterNumbers();
+        alert(`✅ Đã sắp xếp ${chapters.length} chương theo ${getTypeName(type)}`);
+    }
+    
+    function getTypeName(type) {
+        const names = {
+            'title': 'tên A-Z',
+            'title-desc': 'tên Z-A', 
+            'length': 'độ dài nội dung',
+            'random': 'thứ tự ngẫu nhiên'
+        };
+        return names[type] || type;
+    }
+    
+    function resetOrder() {
+        if (!window.originalOrder) {
+            alert('Chưa có thứ tự gốc để khôi phục!');
+            return;
+        }
+        
+        const container = document.getElementById('chaptersContainer');
+        container.innerHTML = '';
+        
+        window.originalOrder.forEach(item => {
+            container.appendChild(item.cloneNode(true));
+        });
+        
+        updateChapterNumbers();
+        alert('✅ Đã khôi phục thứ tự ban đầu!');
+    }
+    
+    // Manual Move Functions  
+    function moveChapter(button, direction) {
+        const chapter = button.closest('.chapter-item');
+        const container = chapter.parentElement;
+        
+        // Handle chapters in parts vs main container
+        let siblings;
+        if (container.classList.contains('part-chapters')) {
+            siblings = Array.from(container.querySelectorAll('.chapter-item'));
+        } else {
+            siblings = Array.from(container.children).filter(el => el.classList.contains('chapter-item'));
+        }
+        
+        const currentIndex = siblings.indexOf(chapter);
+        let newIndex;
+        
+        switch(direction) {
+            case 'up':
+                newIndex = Math.max(0, currentIndex - 1);
+                break;
+            case 'down':
+                newIndex = Math.min(siblings.length - 1, currentIndex + 1);
+                break;
+            case 'top':
+                newIndex = 0;
+                break;
+            case 'bottom':
+                newIndex = siblings.length - 1;
+                break;
+        }
+        
+        if (newIndex !== currentIndex) {
+            const targetElement = siblings[newIndex];
+            if (newIndex < currentIndex) {
+                container.insertBefore(chapter, targetElement);
+            } else {
+                container.insertBefore(chapter, targetElement.nextSibling);
+            }
+            updateChapterNumbers();
+        }
+    }
+    
+    function updateMoveButtons() {
+        const allChapters = document.querySelectorAll('.chapter-item');
+        allChapters.forEach(chapter => {
+            const container = chapter.parentElement;
+            let siblings;
+            
+            if (container.classList.contains('part-chapters')) {
+                siblings = Array.from(container.querySelectorAll('.chapter-item'));
+            } else {
+                siblings = Array.from(container.children).filter(el => el.classList.contains('chapter-item'));
+            }
+            
+            const index = siblings.indexOf(chapter);
+            const buttons = chapter.querySelectorAll('.move-btn');
+            const [upBtn, downBtn, topBtn, bottomBtn] = buttons;
+            
+            if (upBtn) upBtn.disabled = index === 0;
+            if (downBtn) downBtn.disabled = index === siblings.length - 1;
+            if (topBtn) topBtn.disabled = index === 0;
+            if (bottomBtn) bottomBtn.disabled = index === siblings.length - 1;
+        });
+    }
+    
+    // Drag and Drop Functions
+    function enableDragDrop() {
+        const chapters = document.querySelectorAll('.chapter-item');
+        chapters.forEach(chapter => {
+            chapter.draggable = true;
+            chapter.addEventListener('dragstart', handleDragStart);
+            chapter.addEventListener('dragover', handleDragOver);
+            chapter.addEventListener('drop', handleDrop);
+            chapter.addEventListener('dragend', handleDragEnd);
+        });
+        
+        alert('✅ Chế độ kéo thả đã được kích hoạt! Kéo các chương để sắp xếp.');
+    }
+    
+    let draggedElement = null;
+    
+    function handleDragStart(e) {
+        draggedElement = e.target;
+        e.target.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+    }
+    
+    function handleDragOver(e) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        const dropTarget = e.target.closest('.chapter-item');
+        if (dropTarget && dropTarget !== draggedElement) {
+            dropTarget.classList.add('drag-over');
+        }
+    }
+    
+    function handleDrop(e) {
+        e.preventDefault();
+        const dropTarget = e.target.closest('.chapter-item');
+        
+        if (dropTarget && dropTarget !== draggedElement) {
+            const container = dropTarget.parentElement;
+            const rect = dropTarget.getBoundingClientRect();
+            const midpoint = rect.top + rect.height / 2;
+            
+            if (e.clientY < midpoint) {
+                container.insertBefore(draggedElement, dropTarget);
+            } else {
+                container.insertBefore(draggedElement, dropTarget.nextSibling);
+            }
+            
+            updateChapterNumbers();
+        }
+        
+        // Clean up
+        document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+    }
+    
+    function handleDragEnd(e) {
+        e.target.classList.remove('dragging');
+        document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+        draggedElement = null;
+    }
+
+    function loadBookFromFile(input) {
+        const file = input.files[0];
+        if (!file) return;
+        
+        if (!file.name.endsWith('.html')) {
+            alert('Vui lòng chọn file HTML!');
+            return;
+        }
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const content = e.target.result;
+            
+            try {
+                // Parse HTML content
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(content, 'text/html');
+                
+                // Try to extract metadata from comment first
+                const metadataMatch = content.match(/BOOK_METADATA_START\s+({[^}]+})\s+BOOK_METADATA_END/);
+                let bookMetadata = null;
+                if (metadataMatch) {
+                    try {
+                        bookMetadata = JSON.parse(metadataMatch[1]);
+                        console.log('Found metadata:', bookMetadata);
+                    } catch(e) {
+                        console.warn('Could not parse metadata:', e);
+                    }
+                }
+                
+                // Extract book information (use metadata if available, otherwise parse HTML)
+                if (bookMetadata) {
+                    document.getElementById('bookTitle').value = bookMetadata.title || '';
+                    document.getElementById('bookSubtitle').value = bookMetadata.subtitle || '';
+                    document.getElementById('bookAuthor').value = bookMetadata.author || '';
+                } else {
+                    const titleElement = doc.querySelector('h1');
+                    const subtitleElement = doc.querySelector('.subtitle');
+                    const authorElement = doc.querySelector('.author');
+                    
+                    if (titleElement) {
+                        document.getElementById('bookTitle').value = titleElement.textContent.trim();
+                    }
+                    
+                    if (subtitleElement) {
+                        document.getElementById('bookSubtitle').value = subtitleElement.textContent.trim();
+                    }
+                    
+                    if (authorElement) {
+                        const authorText = authorElement.textContent.replace('Tác giả: ', '').trim();
+                        document.getElementById('bookAuthor').value = authorText;
+                    }
+                }
+                
+                // Clear existing chapters
+                const container = document.getElementById('chaptersContainer');
+                container.innerHTML = '';
+                
+                // Extract chapters
+                const chapters = doc.querySelectorAll('.chapter');
+                chapters.forEach((chapter, index) => {
+                    const chapterNum = index + 1;
+                    
+                    // Try to get raw data from data attributes (new format)
+                    let chTitle = chapter.getAttribute('data-raw-title');
+                    let chImg = chapter.getAttribute('data-raw-img');
+                    let chContent = chapter.getAttribute('data-raw-content');
+                    
+                    // Fallback to parsing HTML (old format)
+                    if (!chTitle) {
+                        const chapterTitle = chapter.querySelector('.chapter-title');
+                        chTitle = chapterTitle ? chapterTitle.textContent.trim() : '';
+                    }
+                    
+                    if (!chImg) {
+                        const illustration = chapter.querySelector('.illustration img');
+                        chImg = illustration ? illustration.src : '';
+                    }
+                    
+                    if (!chContent) {
+                        const chapterText = chapter.querySelector('.chapter-text');
+                        chContent = chapterText ? extractTextFromHTML(chapterText.innerHTML) : '';
+                    } else {
+                        // Decode HTML entities from data attribute
+                        chContent = chContent.replace(/&#10;/g, '\n').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+                    }
+                    
+                    // Create chapter box
+                    const div = document.createElement('div');
+                    div.className = 'chapter-item';
+                    div.innerHTML = `
+                        <div class="chapter-header">
+                            <span class="chapter-count">Chương ${chapterNum}</span>
+                            <div>
+                                <button class="btn btn-part" onclick="createPartBefore(this)">Tạo phần</button>
+                                <button class="btn btn-insert" onclick="insertChapterAfter(this)">Chèn chương</button>
+                                ${chapterNum > 1 ? '<button class="btn btn-delete" onclick="deleteChapter(this)">Xóa</button>' : ''}
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label>Tiêu đề chương:</label>
+                            <input type="text" class="ch-title" value="${chTitle}" placeholder="Tiêu đề chương...">
+                        </div>
+                        <div class="input-group">
+                            <label>Link ảnh minh họa (Nếu có):</label>
+                            <input type="text" class="ch-img" value="${chImg}" placeholder="Link ảnh (Google, Wikimedia...)">
+                        </div>
+                        <div class="input-group">
+                            <label>Nội dung:</label>
+                            <textarea class="ch-content" placeholder="Paste nội dung vào đây...">${chContent}</textarea>
+                        </div>
+                    `;
+                    container.appendChild(div);
+                });
+                
+                // Update chapter numbers after loading
+                updateChapterNumbers();
+                
+                alert('✅ Đã tải thành công file sách! Bạn có thể chỉnh sửa và tải lại.');
+                
+            } catch (error) {
+                console.error('Error parsing HTML:', error);
+                alert('❌ Lỗi khi đọc file. Vui lòng kiểm tra lại file HTML.');
+            }
+        };
+        
+        reader.readAsText(file);
+    }
+    
+    function extractTextFromHTML(html) {
+        // Remove drop-cap class and convert <p> tags back to plain text
+        let text = html.replace(/<p class="drop-cap">/g, '<p>');
+        text = text.replace(/<p>/g, '').replace(/<\/p>/g, '\n');
+        text = text.replace(/<[^>]*>/g, ''); // Remove all HTML tags
+        text = text.replace(/\n+/g, '\n').trim(); // Clean up multiple newlines
+        return text;
+    }
+
+    function generateBook() {
+        const title = document.getElementById('bookTitle').value;
+        const author = document.getElementById('bookAuthor').value;
+        const subtitle = document.getElementById('bookSubtitle').value;
+        
+        // Get current theme settings
+        const currentBg = document.body.style.backgroundColor || '#f0f2f5';
+        const currentText = document.body.style.color || '#333333';
+        const currentFontSize = document.body.style.fontSize || '16px';
+        
+        // Get watermark settings
+        const watermarkData = currentWatermarkData || {type: 'none', text: '', font: "'Playfair Display',serif", pattern: '', image: ''};
+        console.log('Generating book with watermark data:', watermarkData);
+        let watermarkHTML = '';
+        let watermarkCSS = '';
+        
+        if (watermarkData.type === 'text' && watermarkData.text) {
+            watermarkHTML = '<div class="watermark-text" style="font-family:' + watermarkData.font + '">' + watermarkData.text + '<' + '/div>';
+            watermarkCSS = '.watermark-text{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-45deg);font-size:5rem;color:rgba(0,0,0,.1);pointer-events:none;z-index:1;user-select:none;white-space:nowrap;font-weight:bold}';
+        } else if (watermarkData.type === 'pattern' && watermarkData.pattern) {
+            watermarkHTML = '<div class="watermark-pattern" style="background-image:url(' + "'" + watermarkData.pattern + "'" + ')"><' + '/div>';
+            watermarkCSS = '.watermark-pattern{position:fixed;top:0;left:0;width:100%;height:100%;background-repeat:repeat;background-size:200px 200px;opacity:0.15;pointer-events:none;z-index:1;user-select:none}';
+        } else if (watermarkData.type === 'image' && watermarkData.image) {
+            watermarkHTML = '<img class="watermark-image" src="' + watermarkData.image + '" />';
+            watermarkCSS = '.watermark-image{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);max-width:40%;max-height:40%;opacity:0.2;pointer-events:none;z-index:1;user-select:none}';
+        }
+        
+        // Get all chapters from both main container and parts
+        const allChapters = [];
+        const container = document.getElementById('chaptersContainer');
+        const allItems = container.children;
+        
+        let tocHTML = '';
+        let contentHTML = '';
+
+        // Process parts and chapters
+        for (let item of allItems) {
+            if (item.classList.contains('part-item')) {
+                // Add part to TOC and content
+                const partTitle = item.querySelector('.part-title').textContent;
+                const partId = 'part' + Math.random().toString(36).substr(2, 9);
+                
+                tocHTML += `<li class="part-toc"><strong>${partTitle}</strong></li>`;
+                contentHTML += `<div id="${partId}" class="part-divider"><div class="part-title">${partTitle}</div></div>`;
+                
+                // Process chapters in this part
+                const partChapters = item.querySelectorAll('.chapter-item');
+                partChapters.forEach(chapter => allChapters.push(chapter));
+            } else if (item.classList.contains('chapter-item')) {
+                // Chapter in main container
+                allChapters.push(item);
+            }
+        }
+
+        allChapters.forEach((div, index) => {
+            const chNum = index + 1;
+            const chTitle = div.querySelector('.ch-title').value || `Chương ${chNum}`;
+            const chImg = div.querySelector('.ch-img').value;
+            let chContent = div.querySelector('.ch-content').value;
+
+            // Xử lý nội dung: Chuyển đổi xuống dòng thành thẻ <p>
+            chContent = chContent.split('\n').filter(p => p.trim() !== '').map(p => `<p>${p}</p>`).join('');
+            
+            // Xử lý chữ cái đầu to (Drop cap) cho đoạn đầu tiên
+            chContent = chContent.replace('<p>', '<p class="drop-cap">');
+
+            // Tạo Mục lục
+            tocHTML += `<li><a href="#ch${chNum}">Chương ${chNum}: ${chTitle}</a></li>`;
+
+            // Tạo Nội dung
+            let imgHTML = chImg ? `<div class="illustration"><img src="${chImg}" alt="${chTitle}"><div class="caption">Minh họa: ${chTitle}</div></div>` : '';
+            
+            // Lưu raw content (chưa xử lý) để có thể import lại
+            const rawContent = div.querySelector('.ch-content').value;
+
+            contentHTML += `
+                <div id="ch${chNum}" class="chapter" data-raw-title="${chTitle.replace(/"/g, '&quot;')}" data-raw-img="${(chImg || '').replace(/"/g, '&quot;')}" data-raw-content="${rawContent.replace(/"/g, '&quot;').replace(/\n/g, '&#10;')}">
+                    <div class="chapter-num">CHƯƠNG ${chNum}</div>
+                    <h2 class="chapter-title">${chTitle}</h2>
+                    ${imgHTML}
+                    <div class="chapter-text">${chContent}</div>
+                </div>
+            `;
+        });
+
+        // Template HTML cho cuốn sách (Style đẹp với phần) - với theme tùy chỉnh + metadata để import lại
+        const bookTemplate = '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>' + title + '</title><!-- BOOK_METADATA_START {"title":"' + title.replace(/"/g, '\\"') + '","subtitle":"' + subtitle.replace(/"/g, '\\"') + '","author":"' + author.replace(/"/g, '\\"') + '"} BOOK_METADATA_END --><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;0,700;1,400&family=Playfair+Display:wght@700;900&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet"><style>*{margin:0;padding:0;box-sizing:border-box}:root{--bg:#fdfbf7;--text:#2b2b2b;--red:#8b0000;--gold:#c5a059;--purple:#6a1b9a;--user-bg:' + currentBg + ';--user-text:' + currentText + '}html{scroll-behavior:smooth}body{background-color:var(--user-bg);color:var(--user-text);font-family:"Crimson Text","Noto Serif",Georgia,serif;font-size:' + currentFontSize + ';line-height:1.8;margin:0;padding:20px}' + watermarkCSS + '.book-container{max-width:900px;margin:0 auto;background:var(--bg);padding:50px 70px;box-shadow:0 0 50px rgba(0,0,0,.3);border-left:8px solid var(--red);border-right:8px solid var(--red);position:relative}header{text-align:center;border-bottom:3px double var(--gold);padding-bottom:40px;margin-bottom:50px}h1{font-family:"Playfair Display","Noto Serif",Georgia,serif;font-size:3.5rem;color:var(--red);margin:0;text-shadow:2px 2px 4px rgba(0,0,0,.2);line-height:1.2;font-weight:900;letter-spacing:-1px}.subtitle{font-family:"Crimson Text","Noto Serif",Georgia,serif;font-size:1.6rem;font-style:italic;color:#666;margin-top:20px;font-weight:400}.author{margin-top:30px;font-weight:600;text-transform:uppercase;letter-spacing:3px;font-size:1.05rem;color:#555}.toc{background:linear-gradient(135deg,#fefefe 0%,#f5f5f5 100%);padding:40px;border:2px solid var(--gold);margin-bottom:60px;border-radius:8px;box-shadow:0 4px 15px rgba(0,0,0,.08)}.toc h3{text-align:center;font-family:"Playfair Display","Noto Serif",Georgia,serif;color:var(--red);margin:0 0 30px 0;font-size:2rem;font-weight:700;letter-spacing:1px}.toc ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px 30px}.toc li{margin:0;position:relative}.toc li.bookmarked::before{content:"🔖";position:absolute;left:-20px;font-size:1rem}.toc li.part-toc{grid-column:1/-1;text-align:center;margin:20px 0 10px 0;color:var(--purple);font-size:1.2rem;border-bottom:2px solid var(--purple);padding-bottom:8px}.toc a{text-decoration:none;color:var(--text);font-weight:600;display:block;padding:8px 12px;transition:all .3s ease;border-left:3px solid transparent;font-size:1.1rem}.toc a:hover{color:var(--red);background:rgba(139,0,0,.05);border-left-color:var(--red);padding-left:16px}.part-divider{text-align:center;margin:80px 0 60px 0;padding:40px 0;border-top:3px double var(--purple);border-bottom:3px double var(--purple);background:linear-gradient(135deg,#f3e5f5 0%,#e1bee7 100%)}.part-divider .part-title{font-family:"Playfair Display","Noto Serif",Georgia,serif;font-size:3rem;color:var(--purple);margin:0;text-shadow:2px 2px 4px rgba(0,0,0,.1);font-weight:900;letter-spacing:2px}.chapter{margin-bottom:80px;border-bottom:1px solid #ddd;padding-bottom:50px;page-break-inside:avoid;position:relative}.chapter-num{text-align:center;font-family:"Playfair Display","Noto Serif",serif;color:var(--gold);font-size:1.15rem;letter-spacing:4px;margin-bottom:15px;font-weight:700}.chapter-title{text-align:center;font-family:"Playfair Display","Noto Serif",Georgia,serif;font-size:2.5rem;color:var(--red);margin:0 0 40px 0;font-weight:700;line-height:1.3}.chapter-text{text-align:justify}.drop-cap::first-letter{font-family:"Playfair Display","Noto Serif",serif;font-size:5rem;float:left;line-height:.85;margin-right:10px;margin-top:8px;color:var(--red);font-weight:700}.floating-nav{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;flex-direction:row;gap:8px;z-index:999;opacity:0;visibility:hidden;transition:all .3s ease;background:rgba(0,0,0,.15);padding:10px 15px;border-radius:50px;backdrop-filter:blur(10px)}.floating-nav.show{opacity:1;visibility:visible}.floating-nav a,.floating-nav button{display:flex;align-items:center;justify-content:center;width:48px;height:48px;background:rgba(139,0,0,.35);color:#fff;text-decoration:none;border:none;border-radius:50%;font-size:1.1rem;font-weight:600;transition:all .3s ease;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer;backdrop-filter:blur(10px)}.floating-nav a:hover,.floating-nav button:hover{background:rgba(160,0,0,.8);transform:scale(1.1);box-shadow:0 4px 12px rgba(0,0,0,.3)}.floating-nav .nav-label{position:absolute;bottom:60px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.85);color:#fff;padding:6px 12px;border-radius:5px;font-size:0.85rem;white-space:nowrap;opacity:0;visibility:hidden;transition:all .3s ease;pointer-events:none}.floating-nav a:hover .nav-label,.floating-nav button:hover .nav-label{opacity:1;visibility:visible;bottom:65px}p{margin-bottom:1.5em;text-align:justify;hyphens:auto;position:relative}p.highlighted{background:linear-gradient(120deg,#fef6b5 0%,#fef6b5 100%);background-repeat:no-repeat;background-size:100% 40%;background-position:0 80%;padding:2px 4px;border-radius:2px}.bookmark-marker{display:inline-block;background:#ff6b35;color:#fff;padding:2px 8px;border-radius:3px;font-size:0.75rem;font-weight:700;margin:0 5px;cursor:pointer;box-shadow:0 2px 5px rgba(255,107,53,.3);transition:all .3s ease;vertical-align:middle}.bookmark-marker:hover{background:#ff8555;transform:scale(1.1);box-shadow:0 3px 8px rgba(255,107,53,.5)}.note-box{background:#fff5e6;border-left:4px solid #6c63ff;padding:12px 15px;margin:15px 0;border-radius:4px;font-size:1.1rem;color:#555;box-shadow:0 2px 8px rgba(0,0,0,.1);cursor:pointer;transition:all .3s ease;position:relative}.note-box:hover{background:#fff0d6;transform:translateX(5px);box-shadow:0 4px 12px rgba(0,0,0,.15)}.note-box strong{color:#6c63ff}h2,h3,h4,h5,h6{font-family:"Playfair Display","Noto Serif",Georgia,serif;color:var(--red);margin-top:2.5em;margin-bottom:1.2em;font-weight:700;line-height:1.4}h2{font-size:2rem}h3{font-size:1.7rem}h4{font-size:1.45rem}h5{font-size:1.25rem}h6{font-size:1.1rem}.illustration{margin:40px 0;text-align:center;padding:15px;background:#fff;box-shadow:0 5px 20px rgba(0,0,0,.12);border-radius:4px}.illustration img{max-width:100%;height:auto;display:block;margin:0 auto;filter:sepia(20%);transition:filter .5s}.illustration img:hover{filter:sepia(0)}.caption{font-style:italic;font-size:1.05rem;color:#777;margin-top:12px;font-family:"Crimson Text","Noto Serif",sans-serif}footer{text-align:center;font-size:.95rem;color:#777;margin-top:60px;padding-top:30px;border-top:2px solid #ddd}ol,ul{margin-left:2.5em;margin-bottom:1.5em}li{margin-bottom:.7em;line-height:1.7}.bookmarks-panel{position:fixed;right:-350px;top:0;width:330px;height:100vh;background:#fff;box-shadow:-4px 0 20px rgba(0,0,0,.3);z-index:1001;transition:right .3s ease;overflow-y:auto;padding:20px}.bookmarks-panel.open{right:0}.bookmarks-panel h3{color:var(--red);margin-bottom:10px;font-size:1.5rem}.bookmarks-panel .tab-btns{display:flex;gap:10px;margin-bottom:15px}.bookmarks-panel .tab-btns button{flex:1;padding:8px;background:#f0f0f0;border:none;border-radius:5px;cursor:pointer;font-weight:600;transition:all .3s}.bookmarks-panel .tab-btns button.active{background:var(--red);color:#fff}.bookmarks-panel .tab-content{display:none}.bookmarks-panel .tab-content.active{display:block}.bookmarks-panel ul{list-style:none;padding:0}.bookmarks-panel li{margin-bottom:12px;padding:10px;background:#f9f9f9;border-radius:5px;cursor:pointer;transition:all .3s;border-left:3px solid transparent;font-size:0.9rem}.bookmarks-panel li:hover{background:#ffe6e6;transform:translateX(-5px);border-left-color:#ff6b35}.bookmarks-panel li .delete-btn{float:right;background:#ea4335;color:#fff;border:none;padding:2px 8px;border-radius:3px;font-size:0.75rem;cursor:pointer}.bookmarks-panel .close-btn{position:absolute;top:15px;right:15px;background:var(--red);color:#fff;border:none;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:18px}.no-bookmarks{color:#999;font-style:italic;text-align:center;padding:20px}.settings-panel{position:fixed;right:-400px;top:0;width:380px;height:100vh;background:#fff;box-shadow:-4px 0 20px rgba(0,0,0,.3);z-index:1003;transition:right .3s ease;overflow-y:auto;padding:25px}.settings-panel.open{right:0}.settings-panel h2{color:#8b0000;margin-bottom:20px;font-size:1.5rem;display:flex;align-items:center;gap:10px}.settings-panel .close-btn{position:absolute;top:20px;right:20px;background:#ea4335;color:#fff;border:none;width:35px;height:35px;border-radius:50%;cursor:pointer;font-size:20px;transition:all .3s}.settings-panel .close-btn:hover{background:#c5221f;transform:rotate(90deg)}.setting-group{margin-bottom:25px;padding:15px;background:#f8f9fa;border-radius:8px}.setting-group h3{color:#333;font-size:1rem;margin-bottom:12px;display:flex;align-items:center;gap:8px}.setting-group label{display:block;font-weight:600;margin-bottom:8px;color:#555;font-size:0.9rem}.setting-group input[type="color"]{width:100%;height:45px;border:2px solid #ddd;border-radius:5px;cursor:pointer;transition:all .3s}.setting-group input[type="color"]:hover{border-color:#8b0000}.setting-group input[type="range"]{width:100%;height:8px;border-radius:5px;background:#ddd;outline:none;-webkit-appearance:none}.setting-group input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:#8b0000;cursor:pointer}.setting-group input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#8b0000;cursor:pointer}.font-size-display{display:inline-block;margin-left:10px;font-weight:bold;color:#8b0000}.theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.theme-card{padding:12px;border-radius:8px;cursor:pointer;transition:all .3s;border:2px solid transparent;text-align:center}.theme-card:hover{transform:translateY(-3px);box-shadow:0 4px 12px rgba(0,0,0,.15)}.theme-card.active{border-color:#8b0000;box-shadow:0 0 0 3px rgba(139,0,0,.2)}.theme-card .theme-name{font-weight:bold;margin-top:8px;font-size:0.85rem}.theme-preview{width:100%;height:50px;border-radius:5px;margin-bottom:5px;display:flex;align-items:center;justify-content:center;font-size:0.85rem;font-weight:600}.reset-btn{background:#ff9800;color:#fff;border:none;padding:10px 18px;border-radius:5px;cursor:pointer;font-weight:bold;width:100%;margin-top:10px;transition:all .3s;font-size:0.95rem}.reset-btn:hover{background:#f57c00;transform:translateY(-2px)}.tts-panel{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.9);color:#fff;padding:15px 25px;border-radius:50px;display:none;flex-direction:row;gap:12px;align-items:center;z-index:998;backdrop-filter:blur(15px);box-shadow:0 8px 32px rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.1)}.tts-panel.show{display:flex}.tts-panel button{background:rgba(255,255,255,.15);color:#fff;border:none;width:40px;height:40px;border-radius:50%;cursor:pointer;transition:all .3s;display:flex;align-items:center;justify-content:center;font-size:1.1rem}.tts-panel button:hover{background:rgba(255,255,255,.3);transform:scale(1.1)}.tts-panel button.active{background:#1a73e8}.tts-panel .tts-info{font-size:0.85rem;color:rgba(255,255,255,.9);min-width:120px;text-align:center}.tts-speed-control{display:flex;align-items:center;gap:8px}.tts-speed-control input[type="range"]{width:80px;height:4px;background:rgba(255,255,255,.3);border-radius:2px;outline:none;-webkit-appearance:none}.tts-speed-control input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#1a73e8;cursor:pointer}.tts-speed-control input[type="range"]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#1a73e8;cursor:pointer}.tts-speed-label{font-size:0.75rem;color:rgba(255,255,255,.7);min-width:35px}.tts-highlight{background:linear-gradient(120deg,#ffeb3b 0%,#ffc107 100%);padding:2px 4px;border-radius:3px;animation:tts-pulse 0.8s ease-in-out infinite;box-shadow:0 0 10px rgba(255,193,7,.5)}@keyframes tts-pulse{0%,100%{background:linear-gradient(120deg,#ffeb3b 0%,#ffc107 100%)}50%{background:linear-gradient(120deg,#ffc107 0%,#ffeb3b 100%)}}@media (max-width:900px){.toc ul{grid-template-columns:1fr}.settings-panel{width:100%;right:-100%}.theme-grid{grid-template-columns:1fr}}@media (max-width:768px){body{padding:10px}.book-container{padding:30px 25px}h1{font-size:2.3rem}.subtitle{font-size:1.3rem}.chapter-title{font-size:2rem}.part-divider .part-title{font-size:2rem}.toc{padding:25px}.toc h3{font-size:1.6rem}.toc a{font-size:1.05rem}h2{font-size:1.7rem}h3{font-size:1.5rem}h4{font-size:1.3rem}.drop-cap::first-letter{font-size:4rem}.floating-nav{bottom:10px;padding:8px 12px;gap:6px}.floating-nav a,.floating-nav button{width:42px;height:42px;font-size:1rem}.floating-nav .nav-label{font-size:0.75rem;padding:4px 8px}.bookmarks-panel{width:300px;right:-320px}}<' + '/style><' + '/head><body><div class="book-container">' + watermarkHTML + '<header id="top"><h1>' + title + '</h1><div class="subtitle">' + subtitle + '</div><div class="author">Tác giả: ' + author + '</div><' + '/header><div class="toc" id="toc"><h3>MỤC LỤC<' + '/h3><ul>' + tocHTML + '<' + '/ul><' + '/div>' + contentHTML + '<footer><p>&copy; 2025 ' + title + ' - Được tạo bởi Gemini Book Maker<' + '/p><' + '/footer><' + '/div><div class="bookmarks-panel" id="bookmarksPanel"><button class="close-btn" onclick="toggleBookmarksPanel()">✕<' + '/button><h3>Quản Lý<' + '/h3><div class="tab-btns"><button class="active" onclick="switchTab(0)">🔖 Dấu Trang<'+'/button><button onclick="switchTab(1)">📝 Ghi Chú<'+'/button><'+'/div><div class="tab-content active" id="bookmarksTab"><ul id="bookmarksList"><'+'/ul><'+'/div><div class="tab-content" id="notesTab"><ul id="notesList"><'+'/ul><'+'/div><'+'/div><script>var bookmarkCounter=0;var noteCounter=0;function loadData(){var saved=localStorage.getItem("bookmarks_"+document.title);if(!saved){return{bookmarks:[],notes:[]}}try{var data=JSON.parse(saved);if(Array.isArray(data)){console.log("Phát hiện dữ liệu cũ dạng Array, chuyển đổi sang Object");return{bookmarks:data,notes:[]}}if(!data.bookmarks||!Array.isArray(data.bookmarks)){data.bookmarks=[]}if(!data.notes||!Array.isArray(data.notes)){data.notes=[]}console.log("LoadData - Title:",document.title,"Bookmarks:",data.bookmarks.length,"Notes:",data.notes.length);return data}catch(e){console.error("Lỗi đọc localStorage:",e);return{bookmarks:[],notes:[]}}}function saveData(data){if(!data||typeof data!=="object"){console.error("Dữ liệu không hợp lệ:",data);return}if(!data.bookmarks)data.bookmarks=[];if(!data.notes)data.notes=[];try{localStorage.setItem("bookmarks_"+document.title,JSON.stringify(data));console.log("Đã lưu - Bookmarks:",data.bookmarks.length,"Notes:",data.notes.length)}catch(e){console.error("Lỗi lưu localStorage:",e)}}function getCurrentChapter(){var chapters=document.querySelectorAll(".chapter");var scrollPos=window.pageYOffset+100;for(var i=chapters.length-1;i>=0;i--){if(chapters[i].offsetTop<=scrollPos){return chapters[i]}}return chapters[0]}function scrollToCurrentChapter(){var chapter=getCurrentChapter();if(chapter){chapter.scrollIntoView({behavior:"smooth",block:"start"})}}function switchTab(idx){var tabs=document.querySelectorAll(".tab-btns button");var contents=document.querySelectorAll(".tab-content");tabs.forEach(function(t,i){if(i===idx){t.classList.add("active")}else{t.classList.remove("active")}});contents.forEach(function(c,i){if(i===idx){c.classList.add("active")}else{c.classList.remove("active")}})}function addBookmarkAtCursor(){var sel=window.getSelection();if(sel.rangeCount===0){alert("Vui lòng đặt con trỏ tại vị trí muốn đánh dấu!");return}var range=sel.getRangeAt(0);var container=range.commonAncestorContainer;if(container.nodeType===3){container=container.parentNode}var chapterElem=container.closest(".chapter");if(!chapterElem){alert("Vui lòng đánh dấu trong nội dung chương!");return}var chapterTitle=chapterElem.querySelector(".chapter-title")?chapterElem.querySelector(".chapter-title").textContent:"Chương";var context=getTextContext(range,30);var label=prompt("Đặt tên cho dấu trang:",context);if(!label)return;bookmarkCounter++;var bmId="bookmark_"+Date.now()+"_"+bookmarkCounter;var marker=document.createElement("span");marker.className="bookmark-marker";marker.id=bmId;marker.textContent="🔖"+bookmarkCounter;marker.title="Click để xem dấu trang";marker.onclick=function(e){e.stopPropagation();scrollToElement(bmId)};range.collapse(true);range.insertNode(marker);var data=loadData();data.bookmarks.push({id:bmId,label:label,chapter:chapterTitle,time:new Date().toLocaleString("vi-VN")});saveData(data);updateBookmarksUI();sel.removeAllRanges()}function addNote(){var sel=window.getSelection();if(sel.rangeCount===0){alert("Vui lòng đặt con trỏ tại vị trí muốn thêm ghi chú!");return}var note=prompt("Nhập ghi chú của bạn:");if(!note||!note.trim())return;var range=sel.getRangeAt(0);var container=range.commonAncestorContainer;if(container.nodeType===3){container=container.parentNode}var chapterElem=container.closest(".chapter");var chapterTitle=chapterElem&&chapterElem.querySelector(".chapter-title")?chapterElem.querySelector(".chapter-title").textContent:"";noteCounter++;var noteId="note_"+Date.now()+"_"+noteCounter;var noteBox=document.createElement("div");noteBox.className="note-box";noteBox.id=noteId;noteBox.innerHTML="📝 <strong>Ghi chú #"+noteCounter+":<"+"/strong> "+note;noteBox.title="Click để chuyển đến ghi chú này";noteBox.onclick=function(){scrollToElement(noteId)};range.collapse(false);range.insertNode(noteBox);var data=loadData();data.notes.push({id:noteId,content:note,chapter:chapterTitle,time:new Date().toLocaleString("vi-VN")});saveData(data);updateNotesUI();sel.removeAllRanges()}function getTextContext(range,length){var text="";var container=range.startContainer;if(container.nodeType===3){text=container.textContent.substr(Math.max(0,range.startOffset-length),length*2)}else if(container.textContent){text=container.textContent.substr(0,length)}return text.trim().substr(0,length)+"..."}function scrollToElement(id){var elem=document.getElementById(id);if(elem){elem.scrollIntoView({behavior:"smooth",block:"center"});elem.style.animation="pulse 1s ease";setTimeout(function(){elem.style.animation=""},1000);toggleBookmarksPanel()}}function deleteBookmark(id){if(!confirm("Xóa dấu trang này?"))return;var elem=document.getElementById(id);if(elem)elem.remove();var data=loadData();data.bookmarks=data.bookmarks.filter(function(b){return b.id!==id});saveData(data);updateBookmarksUI()}function deleteNote(id){if(!confirm("Xóa ghi chú này?"))return;var elem=document.getElementById(id);if(elem)elem.remove();var data=loadData();data.notes=data.notes.filter(function(n){return n.id!==id});saveData(data);updateNotesUI()}function updateBookmarksUI(){var data=loadData();var list=document.getElementById("bookmarksList");if(!list){console.error("Không tìm thấy element bookmarksList");return}list.innerHTML="";if(data.bookmarks.length===0){list.innerHTML="<div class=\\"no-bookmarks\\">Chưa có dấu trang nào<"+"/div>"}else{data.bookmarks.forEach(function(b){var li=document.createElement("li");var exists=document.getElementById(b.id);if(!exists){li.style.opacity="0.5";li.title="Dấu trang này đã bị xóa hoặc không tồn tại"}li.innerHTML="<strong>"+b.label+"<"+"/strong><br><small style=\\"color:#999\\">"+b.chapter+" • "+b.time+"<"+"/small><button class=\\"delete-btn\\" onclick=\\"deleteBookmark(\'"+b.id+"\');event.stopPropagation()\\">Xóa<"+"/button>";li.onclick=function(){if(exists){scrollToElement(b.id)}else{alert("Dấu trang này không còn tồn tại trong tài liệu!")}};list.appendChild(li)});console.log("Đã tải "+data.bookmarks.length+" dấu trang")}}function updateNotesUI(){var data=loadData();var list=document.getElementById("notesList");if(!list){console.error("Không tìm thấy element notesList");return}list.innerHTML="";if(data.notes.length===0){list.innerHTML="<div class=\\"no-bookmarks\\">Chưa có ghi chú nào<"+"/div>"}else{data.notes.forEach(function(n){var li=document.createElement("li");var exists=document.getElementById(n.id);if(!exists){li.style.opacity="0.5";li.title="Ghi chú này đã bị xóa hoặc không tồn tại"}li.innerHTML="<strong>"+n.content.substr(0,50)+(n.content.length>50?"...":"")+"<"+"/strong><br><small style=\\"color:#999\\">"+n.chapter+" • "+n.time+"<"+"/small><button class=\\"delete-btn\\" onclick=\\"deleteNote(\'"+n.id+"\');event.stopPropagation()\\">Xóa<"+"/button>";li.onclick=function(){if(exists){scrollToElement(n.id)}else{alert("Ghi chú này không còn tồn tại trong tài liệu!")}};list.appendChild(li)});console.log("Đã tải "+data.notes.length+" ghi chú")}}function toggleBookmarksPanel(){document.getElementById("bookmarksPanel").classList.toggle("open")}function clearAllData(){if(confirm("Xóa toàn bộ dấu trang và ghi chú? Hành động này không thể hoàn tác!")){localStorage.removeItem("bookmarks_"+document.title);updateBookmarksUI();updateNotesUI();alert("Đã xóa toàn bộ dữ liệu!")}}function highlightText(){var sel=window.getSelection();if(sel.toString().length>0){var range=sel.getRangeAt(0);var span=document.createElement("span");span.className="highlighted";try{range.surroundContents(span)}catch(e){}sel.removeAllRanges()}}document.addEventListener("dblclick",function(e){if(e.target.tagName==="P"||e.target.closest("p")){highlightText()}});function toggleSettingsPanel(){document.getElementById("readerSettingsPanel").classList.toggle("open")}function applyReaderTheme(themeName){var themes={classic:{bg:"#e0d8c3",text:"#2b2b2b",fontSize:22},dark:{bg:"#1a1a1a",text:"#e0e0e0",fontSize:22},sepia:{bg:"#f4ecd8",text:"#5c4a3a",fontSize:22},ocean:{bg:"#e3f2fd",text:"#01579b",fontSize:22},forest:{bg:"#e8f5e9",text:"#1b5e20",fontSize:22},sunset:{bg:"#fff3e0",text:"#e65100",fontSize:22},lavender:{bg:"#f3e5f5",text:"#4a148c",fontSize:22},coffee:{bg:"#efebe9",text:"#3e2723",fontSize:22}};var theme=themes[themeName];if(!theme)return;document.body.style.backgroundColor=theme.bg;document.body.style.color=theme.text;document.body.style.fontSize=theme.fontSize+"px";document.getElementById("readerBgColor").value=rgbToHex(theme.bg);document.getElementById("readerTextColor").value=rgbToHex(theme.text);document.getElementById("readerFontSize").value=theme.fontSize;document.getElementById("fontSizeValue").textContent=theme.fontSize+"px";document.querySelectorAll(".theme-card").forEach(function(c){c.classList.remove("active")});event.target.closest(".theme-card").classList.add("active");localStorage.setItem("readerTheme_"+document.title,JSON.stringify(theme))}function applyReaderCustom(){var bg=document.getElementById("readerBgColor").value;var text=document.getElementById("readerTextColor").value;var size=document.getElementById("readerFontSize").value;document.body.style.backgroundColor=bg;document.body.style.color=text;document.body.style.fontSize=size+"px";document.getElementById("fontSizeValue").textContent=size+"px";document.querySelectorAll(".theme-card").forEach(function(c){c.classList.remove("active")});localStorage.setItem("readerTheme_"+document.title,JSON.stringify({bg:bg,text:text,fontSize:size}))}var ttsState={synth:null,utterance:null,isPlaying:false,isPaused:false,chunks:[],currentChunk:0,speed:1,voice:null,highlightedElement:null};function initTTS(){if("speechSynthesis" in window){ttsState.synth=window.speechSynthesis;loadVietnameseVoice();console.log("TTS initialized")}else{console.error("TTS not supported");document.getElementById("ttsPanel").style.display="none"}}function removeHighlight(){if(ttsState.highlightedElement){ttsState.highlightedElement.classList.remove("tts-highlight");ttsState.highlightedElement=null}}function highlightText(text){removeHighlight();var searchText=text.substring(0,50).trim();var paras=document.querySelectorAll(".chapter-text p");for(var i=0;i<paras.length;i++){var para=paras[i];var paraText=para.textContent;if(paraText.includes(searchText)){para.classList.add("tts-highlight");ttsState.highlightedElement=para;para.scrollIntoView({behavior:"smooth",block:"center"});break}}}function loadVietnameseVoice(){var loadVoices=function(){var voices=ttsState.synth.getVoices();console.log("Available voices:",voices.length);var vnVoice=voices.find(function(v){return v.lang==="vi-VN"||v.lang==="vi_VN"||v.lang.startsWith("vi")});if(vnVoice){ttsState.voice=vnVoice;console.log("Vietnamese voice found:",vnVoice.name)}else{console.warn("No Vietnamese voice found, using default");ttsState.voice=voices.find(function(v){return v.lang.startsWith("en")})||voices[0]}};if(ttsState.synth.getVoices().length>0){loadVoices()}else{ttsState.synth.onvoiceschanged=loadVoices}}function toggleTTSPanel(){document.getElementById("ttsPanel").classList.toggle("show")}function getReadableText(){var chapters=document.querySelectorAll(".chapter");var fullText="";chapters.forEach(function(ch){var title=ch.querySelector(".chapter-title");var content=ch.querySelector(".chapter-text");if(title)fullText+=title.textContent+". ";if(content){var paras=content.querySelectorAll("p");paras.forEach(function(p){fullText+=p.textContent+" "})}});return fullText.trim()}function chunkText(text,maxLength){var chunks=[];var sentences=text.match(/[^.!?]+[.!?]+/g)||[text];var currentChunk="";sentences.forEach(function(sentence){if((currentChunk+sentence).length>maxLength){if(currentChunk)chunks.push(currentChunk.trim());currentChunk=sentence}else{currentChunk+=sentence}});if(currentChunk)chunks.push(currentChunk.trim());return chunks}function speakChunk(index){if(index>=ttsState.chunks.length){ttsState.isPlaying=false;ttsState.isPaused=false;ttsState.currentChunk=0;document.getElementById("ttsPlayBtn").textContent="▶️";document.getElementById("ttsInfo").textContent="Hoàn thành";return}ttsState.currentChunk=index;var chunk=ttsState.chunks[index];highlightText(chunk);var utterance=new SpeechSynthesisUtterance(chunk);utterance.lang="vi-VN";if(ttsState.voice){utterance.voice=ttsState.voice}else{var voices=ttsState.synth.getVoices();if(voices.length>0){utterance.voice=voices[0]}}utterance.rate=ttsState.speed;utterance.pitch=1;utterance.volume=1;utterance.onstart=function(){document.getElementById("ttsInfo").textContent="Đang đọc ("+(index+1)+"/"+ttsState.chunks.length+")"};utterance.onend=function(){if(ttsState.isPlaying&&!ttsState.isPaused){setTimeout(function(){speakChunk(index+1)},150)}};utterance.onerror=function(e){console.error("TTS error:",e,"Chunk:",chunk.substring(0,50));document.getElementById("ttsInfo").textContent="Lỗi: "+e.error+" - Bỏ qua";if(ttsState.isPlaying){setTimeout(function(){speakChunk(index+1)},300)}};ttsState.utterance=utterance;ttsState.synth.speak(utterance)}function toggleTTS(){if(!ttsState.synth){alert("Trình duyệt không hỗ trợ Text-to-Speech");return}if(ttsState.isPlaying){if(ttsState.isPaused){ttsState.synth.resume();ttsState.isPaused=false;document.getElementById("ttsPlayBtn").textContent="⏸️";document.getElementById("ttsInfo").textContent="Đang đọc..."}else{ttsState.synth.pause();ttsState.isPaused=true;document.getElementById("ttsPlayBtn").textContent="▶️";document.getElementById("ttsInfo").textContent="Đã tạm dừng"}}else{var text=getReadableText();if(!text){alert("Không tìm thấy nội dung để đọc");return}ttsState.chunks=chunkText(text,120);ttsState.currentChunk=0;ttsState.isPlaying=true;ttsState.isPaused=false;document.getElementById("ttsPlayBtn").textContent="⏸️";setTimeout(function(){speakChunk(0)},200)}}function stopTTS(){if(ttsState.synth){ttsState.synth.cancel();removeHighlight();ttsState.isPlaying=false;ttsState.isPaused=false;ttsState.currentChunk=0;ttsState.chunks=[];document.getElementById("ttsPlayBtn").textContent="▶️";document.getElementById("ttsInfo").textContent="Đã dừng"}}function changeTTSSpeed(){var speed=document.getElementById("ttsSpeed").value;ttsState.speed=parseFloat(speed);document.getElementById("speedLabel").textContent=speed+"x";if(ttsState.isPlaying&&!ttsState.isPaused){ttsState.synth.cancel();speakChunk(ttsState.currentChunk)}}function rgbToHex(color){if(!color)return "#000000";if(color.startsWith("#"))return color;var rgb=color.match(/\\d+/g);if(!rgb||rgb.length<3)return "#000000";return"#"+rgb.slice(0,3).map(function(x){var hex=parseInt(x).toString(16);return hex.length===1?"0"+hex:hex}).join("")}window.addEventListener("scroll",function(){var floatingNav=document.getElementById("floatingNav");if(window.pageYOffset>300){floatingNav.classList.add("show")}else{floatingNav.classList.remove("show")}});window.addEventListener("load",function(){updateBookmarksUI();updateNotesUI();var savedTheme=localStorage.getItem("readerTheme_"+document.title);if(savedTheme){var theme=JSON.parse(savedTheme);document.body.style.backgroundColor=theme.bg;document.body.style.color=theme.text;document.body.style.fontSize=theme.fontSize+"px";document.getElementById("readerBgColor").value=rgbToHex(theme.bg);document.getElementById("readerTextColor").value=rgbToHex(theme.text);document.getElementById("readerFontSize").value=theme.fontSize;document.getElementById("fontSizeValue").textContent=theme.fontSize+"px"}var style=document.createElement("style");style.textContent="@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05);background:#ffebcd}}";document.head.appendChild(style);initTTS()})<' + '/script><div class="tts-panel" id="ttsPanel"><button id="ttsPlayBtn" onclick="toggleTTS()" title="Phát/Dừng">▶️<'+'/button><button onclick="stopTTS()" title="Dừng hẳn">⏹️<'+'/button><div class="tts-speed-control"><span class="tts-speed-label" id="speedLabel">1.0x<'+'/span><input type="range" id="ttsSpeed" min="0.5" max="2" step="0.1" value="1" oninput="changeTTSSpeed()"><'+'/div><div class="tts-info" id="ttsInfo">Sẵn sàng<'+'/div><'+'/div><div class="floating-nav" id="floatingNav"><a href="#" onclick="scrollToCurrentChapter();return false" title="Đầu chương">↑<span class="nav-label">Đầu chương<'+'/span><'+'/a><a href="#toc" title="Mục lục">☰<span class="nav-label">Mục lục<'+'/span><'+'/a><a href="#top" title="Đầu sách">⌂<span class="nav-label">Đầu sách<'+'/span><'+'/a><button onclick="addBookmarkAtCursor()" title="Đánh dấu">🔖<span class="nav-label">Đánh dấu<'+'/span><'+'/button><button onclick="addNote()" title="Ghi chú">📝<span class="nav-label">Ghi chú<'+'/span><'+'/button><button onclick="toggleBookmarksPanel()" title="Quản lý">📂<span class="nav-label">Quản lý<'+'/span><'+'/button><button onclick="toggleSettingsPanel()" title="Cài đặt">⚙️<span class="nav-label">Cài đặt<'+'/span><'+'/button><button onclick="toggleTTSPanel()" title="Đọc sách">🔊<span class="nav-label">Đọc sách<'+'/span><'+'/button><'+'/div><div class="settings-panel" id="readerSettingsPanel"><button class="close-btn" onclick="toggleSettingsPanel()">✕<'+'/button><h2>⚙️ Cài Đặt Đọc Sách<'+'/h2><div class="setting-group"><h3>🎨 Màu Sắc Tùy Chỉnh<'+'/h3><label>Màu nền:<'+'/label><input type="color" id="readerBgColor" value="' + currentBg + '" oninput="applyReaderCustom()"><label style="margin-top:12px">Màu chữ:<'+'/label><input type="color" id="readerTextColor" value="' + currentText + '" oninput="applyReaderCustom()"><label style="margin-top:12px">Cỡ chữ:<span class="font-size-display" id="fontSizeValue">' + currentFontSize + '<'+'/span><'+'/label><input type="range" id="readerFontSize" min="14" max="32" value="22" oninput="applyReaderCustom()"><'+'/div><div class="setting-group"><h3>🎭 Theme Có Sẵn<'+'/h3><div class="theme-grid"><div class="theme-card active" onclick="applyReaderTheme(\'classic\')"><div class="theme-preview" style="background:#e0d8c3;color:#2b2b2b;border:2px solid #ddd">Aa<'+'/div><div class="theme-name">Cổ Điển<'+'/div><'+'/div><div class="theme-card" onclick="applyReaderTheme(\'dark\')"><div class="theme-preview" style="background:#1a1a1a;color:#e0e0e0">Aa<'+'/div><div class="theme-name">Tối<'+'/div><'+'/div><div class="theme-card" onclick="applyReaderTheme(\'sepia\')"><div class="theme-preview" style="background:#f4ecd8;color:#5c4a3a">Aa<'+'/div><div class="theme-name">Sepia<'+'/div><'+'/div><div class="theme-card" onclick="applyReaderTheme(\'ocean\')"><div class="theme-preview" style="background:#e3f2fd;color:#01579b">Aa<'+'/div><div class="theme-name">Đại Dương<'+'/div><'+'/div><div class="theme-card" onclick="applyReaderTheme(\'forest\')"><div class="theme-preview" style="background:#e8f5e9;color:#1b5e20">Aa<'+'/div><div class="theme-name">Rừng Xanh<'+'/div><'+'/div><div class="theme-card" onclick="applyReaderTheme(\'sunset\')"><div class="theme-preview" style="background:#fff3e0;color:#e65100">Aa<'+'/div><div class="theme-name">Hoàng Hôn<'+'/div><'+'/div><div class="theme-card" onclick="applyReaderTheme(\'lavender\')"><div class="theme-preview" style="background:#f3e5f5;color:#4a148c">Aa<'+'/div><div class="theme-name">Lavender<'+'/div><'+'/div><div class="theme-card" onclick="applyReaderTheme(\'coffee\')"><div class="theme-preview" style="background:#efebe9;color:#3e2723">Aa<'+'/div><div class="theme-name">Cà Phê<'+'/div><'+'/div><'+'/div><button class="reset-btn" onclick="applyReaderTheme(\'classic\')">↻ Khôi Phục Mặc Định<'+'/button><'+'/div><'+'/div><' + '/body><' + '/html>';
+
+
+        // Tạo file download
+        const blob = new Blob([bookTemplate], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = (title || 'Sach').replace(/\s+/g, '_') + '.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+    
+    // Floating Navigation for Builder
+    function scrollToTop() {
+        window.scrollTo({behavior: 'smooth', top: 0});
+    }
+    
+    function scrollToBottom() {
+        window.scrollTo({behavior: 'smooth', top: document.body.scrollHeight});
+    }
+    
+    function scrollToChapters() {
+        document.getElementById('chaptersContainer').scrollIntoView({behavior: 'smooth'});
+    }
+    
+    function scrollToDownloadBtn() {
+        document.querySelector('.btn-download').scrollIntoView({behavior: 'smooth', block: 'center'});
+    }
+    
+    // Builder nav always visible - no scroll logic needed
+    
+    // Watermark Functions
+    let currentWatermarkData = {type: 'none', text: '', font: "'Playfair Display',serif", pattern: '', image: ''};
+    
+    function applyWatermark() {
+        console.log('applyWatermark called');
+        removeWatermark();
+        const type = document.getElementById('watermarkType').value;
+        currentWatermarkData.type = type;
+        console.log('Watermark type:', type);
+        
+        const textDiv = document.getElementById('watermarkText');
+        const patternDiv = document.getElementById('watermarkPattern');
+        const imageDiv = document.getElementById('watermarkImage');
+        
+        if (textDiv) textDiv.style.display = type === 'text' ? 'block' : 'none';
+        if (patternDiv) patternDiv.style.display = type === 'pattern' ? 'block' : 'none';
+        if (imageDiv) imageDiv.style.display = type === 'image' ? 'block' : 'none';
+        
+        if (type === 'text') {
+            const text = document.getElementById('watermarkTextContent').value;
+            const font = document.getElementById('watermarkFont').value;
+            currentWatermarkData.text = text;
+            currentWatermarkData.font = font;
+            if (text.trim()) {
+                const watermark = document.createElement('div');
+                watermark.className = 'watermark-text';
+                watermark.id = 'activeWatermark';
+                watermark.textContent = text;
+                watermark.style.fontFamily = font;
+                document.body.appendChild(watermark);
+            }
+        } else if (type === 'pattern' && currentWatermarkData.pattern) {
+            console.log('Creating pattern watermark with:', currentWatermarkData.pattern);
+            const watermark = document.createElement('div');
+            watermark.className = 'watermark-pattern';
+            watermark.id = 'activeWatermark';
+            watermark.style.backgroundImage = `url('${currentWatermarkData.pattern}')`;
+            document.body.appendChild(watermark);
+            console.log('Pattern watermark appended to body');
+        } else if (type === 'image' && currentWatermarkData.image) {
+            console.log('Creating image watermark with:', currentWatermarkData.image);
+            const watermark = document.createElement('img');
+            watermark.className = 'watermark-image';
+            watermark.id = 'activeWatermark';
+            watermark.src = currentWatermarkData.image;
+            document.body.appendChild(watermark);
+            console.log('Image watermark appended to body');
+        }
+        
+        // Save to localStorage (skip if data too large)
+        try {
+            localStorage.setItem('builderWatermark', JSON.stringify(currentWatermarkData));
+        } catch(e) {
+            console.warn('Cannot save watermark to localStorage (file too large):', e.message);
+            // Still works, just won't persist on reload
+        }
+    }
+    
+    function removeWatermark() {
+        const existing = document.getElementById('activeWatermark');
+        if (existing) existing.remove();
+    }
+    
+    function selectPattern(elem) {
+        console.log('Pattern selected:', elem.dataset.pattern);
+        document.querySelectorAll('#watermarkPattern .watermark-sample').forEach(el => el.classList.remove('active'));
+        elem.classList.add('active');
+        // Clear other types
+        currentWatermarkData = {type: 'pattern', text: '', font: "'Playfair Display',serif", pattern: elem.dataset.pattern, image: ''};
+        console.log('Updated currentWatermarkData:', currentWatermarkData);
+        applyWatermark();
+    }
+    
+    function selectImage(elem) {
+        console.log('Image selected:', elem.dataset.image);
+        document.querySelectorAll('#watermarkImage .watermark-sample').forEach(el => el.classList.remove('active'));
+        elem.classList.add('active');
+        // Clear other types
+        currentWatermarkData = {type: 'image', text: '', font: "'Playfair Display',serif", pattern: '', image: elem.dataset.image};
+        console.log('Updated currentWatermarkData:', currentWatermarkData);
+        applyWatermark();
+    }
+    
+    function uploadPattern(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                // Clear other watermark types
+                currentWatermarkData = {type: 'pattern', text: '', font: "'Playfair Display',serif", pattern: e.target.result, image: ''};
+                document.querySelectorAll('#watermarkPattern .watermark-sample').forEach(el => el.classList.remove('active'));
+                applyWatermark();
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+    
+    function uploadImage(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                // Clear other watermark types
+                currentWatermarkData = {type: 'image', text: '', font: "'Playfair Display',serif", pattern: '', image: e.target.result};
+                document.querySelectorAll('#watermarkImage .watermark-sample').forEach(el => el.classList.remove('active'));
+                applyWatermark();
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+    
+    // Load watermark settings
+    window.addEventListener('load', function() {
+        const savedWatermark = localStorage.getItem('builderWatermark');
+        if (savedWatermark) {
+            currentWatermarkData = JSON.parse(savedWatermark);
+            document.getElementById('watermarkType').value = currentWatermarkData.type;
+            if (currentWatermarkData.text) document.getElementById('watermarkTextContent').value = currentWatermarkData.text;
+            if (currentWatermarkData.font) document.getElementById('watermarkFont').value = currentWatermarkData.font;
+            applyWatermark();
+        }
+    });
+</script>
+
+<div class="builder-nav" id="builderNav">
+    <button onclick="scrollToTop()" title="Lên đầu trang">
+        ⤴
+        <span class="nav-label">Đầu trang</span>
+    </button>
+    <button onclick="scrollToChapters()" title="Danh sách chương">
+        📚
+        <span class="nav-label">Các chương</span>
+    </button>
+    <button onclick="scrollToDownloadBtn()" title="Nút tải xuống">
+        ⬇
+        <span class="nav-label">Tải xuống</span>
+    </button>
+    <button onclick="scrollToBottom()" title="Xuống cuối trang">
+        ⤵
+        <span class="nav-label">Cuối trang</span>
+    </button>
+    <button onclick="toggleSettingsPanel()" title="Cài đặt giao diện">
+        ⚙️
+        <span class="nav-label">Cài đặt</span>
+    </button>
+</div>
+
+<div class="settings-panel" id="settingsPanel">
+    <button class="close-btn" onclick="toggleSettingsPanel()">✕</button>
+    <h2>⚙️ Tùy Chỉnh Giao Diện</h2>
+    
+    <div class="setting-group">
+        <h3>🎨 Màu Sắc Tùy Chỉnh</h3>
+        <label>Màu chữ:</label>
+        <input type="color" id="textColor" value="#333333" onchange="applyCustomColors()">
+        
+        <label style="margin-top:12px">Màu nền:</label>
+        <input type="color" id="bgColor" value="#f0f2f5" onchange="applyCustomColors()">
+        
+        <label style="margin-top:12px">Cỡ chữ (px):</label>
+        <input type="number" id="fontSize" value="16" min="12" max="24" onchange="applyCustomColors()">
+    </div>
+    
+    <div class="setting-group">
+        <h3>🎭 Theme Có Sẵn</h3>
+        <div class="theme-grid">
+            <div class="theme-card active" onclick="applyTheme('default')">
+                <div class="theme-preview" style="background:#f0f2f5;color:#333;border:2px solid #ddd">Aa</div>
+                <div class="theme-name">Mặc Định</div>
+            </div>
+            
+            <div class="theme-card" onclick="applyTheme('dark')">
+                <div class="theme-preview" style="background:#1a1a1a;color:#e0e0e0">Aa</div>
+                <div class="theme-name">Tối</div>
+            </div>
+            
+            <div class="theme-card" onclick="applyTheme('sepia')">
+                <div class="theme-preview" style="background:#f4ecd8;color:#5c4a3a">Aa</div>
+                <div class="theme-name">Sepia</div>
+            </div>
+            
+            <div class="theme-card" onclick="applyTheme('ocean')">
+                <div class="theme-preview" style="background:#e3f2fd;color:#01579b">Aa</div>
+                <div class="theme-name">Đại Dương</div>
+            </div>
+            
+            <div class="theme-card" onclick="applyTheme('forest')">
+                <div class="theme-preview" style="background:#e8f5e9;color:#1b5e20">Aa</div>
+                <div class="theme-name">Rừng Xanh</div>
+            </div>
+            
+            <div class="theme-card" onclick="applyTheme('sunset')">
+                <div class="theme-preview" style="background:#fff3e0;color:#e65100">Aa</div>
+                <div class="theme-name">Hoàng Hôn</div>
+            </div>
+            
+            <div class="theme-card" onclick="applyTheme('lavender')">
+                <div class="theme-preview" style="background:#f3e5f5;color:#4a148c">Aa</div>
+                <div class="theme-name">Lavender</div>
+            </div>
+            
+            <div class="theme-card" onclick="applyTheme('coffee')">
+                <div class="theme-preview" style="background:#efebe9;color:#3e2723">Aa</div>
+                <div class="theme-name">Cà Phê</div>
+            </div>
+        </div>
+        
+        <button class="reset-btn" onclick="applyTheme('default')">↻ Khôi Phục Mặc Định</button>
+    </div>
+    
+    <div class="setting-group">
+        <h3>💧 Watermark (Hình Mờ)</h3>
+        <label>Loại watermark:</label>
+        <select id="watermarkType" class="font-select" onchange="applyWatermark()">
+            <option value="none">❌ Không dùng</option>
+            <option value="text">✏️ Chữ</option>
+            <option value="pattern">🎨 Hoa văn</option>
+            <option value="image">🖼️ Hình ảnh</option>
+        </select>
+        
+        <div id="watermarkText" style="display:none;margin-top:12px">
+            <label>Nội dung chữ:</label>
+            <input type="text" id="watermarkTextContent" placeholder="Nhập nội dung..." style="width:100%;padding:8px;border:2px solid #ddd;border-radius:5px;margin-top:5px" oninput="applyWatermark()">
+            <label style="margin-top:8px">Kiểu chữ:</label>
+            <select id="watermarkFont" class="font-select" onchange="applyWatermark()">
+                <option value="'Playfair Display',serif">Playfair Display</option>
+                <option value="'Crimson Text',serif">Crimson Text</option>
+                <option value="'Georgia',serif">Georgia</option>
+                <option value="'Times New Roman',serif">Times New Roman</option>
+                <option value="'Arial',sans-serif">Arial</option>
+                <option value="'Courier New',monospace">Courier New</option>
+            </select>
+        </div>
+        
+        <div id="watermarkPattern" style="display:none;margin-top:12px">
+            <label>Chọn hoa văn:</label>
+            <div class="watermark-samples">
+                <div class="watermark-sample" data-pattern="https://www.transparenttextures.com/patterns/45-degree-fabric-light.png" onclick="selectPattern(this)" style="background-image:url('https://www.transparenttextures.com/patterns/45-degree-fabric-light.png')"></div>
+                <div class="watermark-sample" data-pattern="https://www.transparenttextures.com/patterns/binding-light.png" onclick="selectPattern(this)" style="background-image:url('https://www.transparenttextures.com/patterns/binding-light.png')"></div>
+                <div class="watermark-sample" data-pattern="https://www.transparenttextures.com/patterns/soft-wallpaper.png" onclick="selectPattern(this)" style="background-image:url('https://www.transparenttextures.com/patterns/soft-wallpaper.png')"></div>
+            </div>
+            <label style="margin-top:10px">Hoặc tải hoa văn:</label>
+            <input type="file" id="customPattern" accept="image/*" onchange="uploadPattern(this)" style="width:100%;margin-top:5px">
+        </div>
+        
+        <div id="watermarkImage" style="display:none;margin-top:12px">
+            <label>Chọn hình ảnh:</label>
+            <div class="watermark-samples">
+                <div class="watermark-sample" data-image="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Feather_icon.svg/512px-Feather_icon.svg.png" onclick="selectImage(this)" style="background-image:url('https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Feather_icon.svg/512px-Feather_icon.svg.png')"></div>
+                <div class="watermark-sample" data-image="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Book_icon.svg/512px-Book_icon.svg.png" onclick="selectImage(this)" style="background-image:url('https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Book_icon.svg/512px-Book_icon.svg.png')"></div>
+                <div class="watermark-sample" data-image="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Cherry_blossom_icon.svg/512px-Cherry_blossom_icon.svg.png" onclick="selectImage(this)" style="background-image:url('https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Cherry_blossom_icon.svg/512px-Cherry_blossom_icon.svg.png')"></div>
+            </div>
+            <label style="margin-top:10px">Hoặc tải hình ảnh:</label>
+            <input type="file" id="customImage" accept="image/*" onchange="uploadImage(this)" style="width:100%;margin-top:5px">
+        </div>
+    </div>
+</div>
+
+<script>
+    // Theme configurations
+    const themes = {
+        default: { bg: '#f0f2f5', text: '#333333', fontSize: 16 },
+        dark: { bg: '#1a1a1a', text: '#e0e0e0', fontSize: 16 },
+        sepia: { bg: '#f4ecd8', text: '#5c4a3a', fontSize: 16 },
+        ocean: { bg: '#e3f2fd', text: '#01579b', fontSize: 16 },
+        forest: { bg: '#e8f5e9', text: '#1b5e20', fontSize: 16 },
+        sunset: { bg: '#fff3e0', text: '#e65100', fontSize: 16 },
+        lavender: { bg: '#f3e5f5', text: '#4a148c', fontSize: 16 },
+        coffee: { bg: '#efebe9', text: '#3e2723', fontSize: 16 }
+    };
+    
+    function toggleSettingsPanel() {
+        document.getElementById('settingsPanel').classList.toggle('open');
+    }
+    
+    function applyTheme(themeName) {
+        const theme = themes[themeName];
+        if (!theme) return;
+        
+        // Apply to body
+        document.body.style.backgroundColor = theme.bg;
+        document.body.style.color = theme.text;
+        document.body.style.fontSize = theme.fontSize + 'px';
+        
+        // Update input values
+        document.getElementById('bgColor').value = theme.bg;
+        document.getElementById('textColor').value = theme.text;
+        document.getElementById('fontSize').value = theme.fontSize;
+        
+        // Update active theme card
+        document.querySelectorAll('.theme-card').forEach(card => card.classList.remove('active'));
+        event.target.closest('.theme-card').classList.add('active');
+        
+        // Save to localStorage
+        localStorage.setItem('builderTheme', JSON.stringify(theme));
+    }
+    
+    function applyCustomColors() {
+        const bg = document.getElementById('bgColor').value;
+        const text = document.getElementById('textColor').value;
+        const size = document.getElementById('fontSize').value;
+        
+        document.body.style.backgroundColor = bg;
+        document.body.style.color = text;
+        document.body.style.fontSize = size + 'px';
+        
+        // Remove active from theme cards
+        document.querySelectorAll('.theme-card').forEach(card => card.classList.remove('active'));
+        
+        // Save custom theme
+        localStorage.setItem('builderTheme', JSON.stringify({ bg, text, fontSize: size }));
+    }
+    
+    // Load saved theme on page load
+    window.addEventListener('load', function() {
+        const savedTheme = localStorage.getItem('builderTheme');
+        if (savedTheme) {
+            const theme = JSON.parse(savedTheme);
+            document.body.style.backgroundColor = theme.bg;
+            document.body.style.color = theme.text;
+            document.body.style.fontSize = theme.fontSize + 'px';
+            document.getElementById('bgColor').value = theme.bg;
+            document.getElementById('textColor').value = theme.text;
+            document.getElementById('fontSize').value = theme.fontSize;
+        }
+    });
+</script>
+
+</body>
+</html>
